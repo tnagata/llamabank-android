@@ -1,0 +1,36 @@
+# ベースイメージとしてAndroid SDKのビルド環境を含むイメージを指定
+FROM openjdk:17-jdk-slim
+
+# 環境変数の設定
+ENV ANDROID_HOME="/opt/android-sdk"
+ENV PATH="$PATH:${ANDROID_HOME}/cmdline-tools/latest/bin"
+
+# 必要なパッケージのインストール
+RUN apt-get update && apt-get install -y \
+    wget \
+    unzip \
+    && rm -rf /var/lib/apt/lists/*
+
+# Android SDK Command-line Toolsのインストール
+RUN mkdir -p ${ANDROID_HOME}/cmdline-tools && \
+    wget -O android-sdk.zip https://dl.google.com/android/repository/commandlinetools-linux-9477386_latest.zip && \
+    unzip android-sdk.zip -d ${ANDROID_HOME}/cmdline-tools && \
+    rm android-sdk.zip && \
+    mv ${ANDROID_HOME}/cmdline-tools/cmdline-tools ${ANDROID_HOME}/cmdline-tools/latest
+
+# SDKコンポーネントのインストール（例: platforms;android-33、build-tools;33.0.0）
+RUN yes | sdkmanager --licenses && \
+    sdkmanager "platforms;android-33" "build-tools;33.0.0" "ndk-bundle"
+
+# Gradleのインストール（プロジェクトに合わせてバージョンを変更）
+RUN wget https://services.gradle.org/distributions/gradle-8.0-bin.zip && \
+    unzip gradle-8.0-bin.zip && \
+    mv gradle-8.0 /opt/gradle && \
+    rm gradle-8.0-bin.zip
+ENV PATH="/opt/gradle/bin:$PATH"
+
+# 作業ディレクトリの設定
+WORKDIR /app
+
+# ローカルのプロジェクトファイルをコンテナ内にコピー
+COPY . /app
